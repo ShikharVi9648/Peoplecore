@@ -1,0 +1,191 @@
+openapi: 3.1.0
+info:
+  title: PeopleCore API
+  version: 1.0.0
+  description: Local synthetic-data HRMS API. Demo authentication and mock integrations are not production controls.
+servers:
+  - url: http://localhost:4001/api/v1
+security:
+  - bearerAuth: []
+paths:
+  /auth/demo:
+    post:
+      security: []
+      summary: Get a local synthetic demo token (disabled in production)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {type: object, required: [role], properties: {role: {type: string, enum: [employee, manager, hr_officer, payroll_specialist, administrator]}}}
+      responses:
+        '200': {description: Short-lived demo bearer token}
+        '404': {description: Demo sign-in disabled}
+  /employees/me:
+    get:
+      summary: Read the signed-in employee profile
+      responses:
+        '200': {description: Own employee record}
+        '401': {description: Missing or invalid token}
+  /employees:
+    get:
+      summary: HR or manager employee directory
+      parameters:
+        - {name: page, in: query, schema: {type: integer, minimum: 1}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 100}}
+        - {name: department, in: query, schema: {type: string}}
+      responses:
+        '200': {description: Paginated employee summary}
+        '403': {description: Role not allowed}
+    post:
+      summary: Create an employee and initial onboarding checklist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [employee_number, email, first_name, last_name, department_id, hire_date]
+              properties:
+                employee_number: {type: string}
+                email: {type: string, format: email}
+                first_name: {type: string}
+                last_name: {type: string}
+                department_id: {type: string, format: uuid}
+                manager_id: {type: string, format: uuid, nullable: true}
+                hire_date: {type: string, format: date}
+                timezone: {type: string, default: UTC}
+      responses:
+        '201': {description: Created employee}
+        '400': {description: Invalid input}
+        '403': {description: HR/admin role required}
+  /employees/{id}:
+    patch:
+      summary: Update employee department, manager or offboarding status
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Updated employee}
+        '403': {description: HR/admin role required}
+  /departments:
+    get:
+      summary: List departments
+      responses: {'200': {description: Department list}}
+  /attendance:
+    get:
+      summary: Read own attendance or authorized HR/direct-report events
+      responses: {'200': {description: Attendance events}}
+  /attendance/clock:
+    post:
+      summary: Create an idempotent self-service clock event
+      responses:
+        '201': {description: New clock event}
+        '200': {description: Existing event replayed}
+  /attendance/corrections:
+    post:
+      summary: Record an HR attendance correction with reason
+      responses:
+        '201': {description: Correction recorded}
+        '409': {description: Duplicate correction key}
+  /shifts:
+    get:
+      summary: List local-time shifts
+      responses: {'200': {description: Shift list}}
+    post:
+      summary: Create an HR shift with IANA timezone
+      responses:
+        '201': {description: Shift created}
+        '422': {description: Invalid shift}
+  /holidays:
+    get:
+      summary: List configured holidays in a date range
+      responses: {'200': {description: Holiday list}}
+  /leave/balance:
+    get:
+      summary: Read own or permitted employee leave balances
+      responses: {'200': {description: Leave balances}}
+  /leave/requests:
+    get:
+      summary: Read own, direct-report, or HR leave requests
+      responses: {'200': {description: Leave requests}}
+    post:
+      summary: Submit a date-range checked, idempotent leave request
+      responses:
+        '201': {description: Leave request created}
+        '409': {description: Overlap conflict}
+  /leave/requests/{id}/decision:
+    post:
+      summary: Manager/HR approves or rejects pending leave transactionally
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Decision recorded}
+        '403': {description: Outside manager scope}
+        '409': {description: Insufficient leave balance}
+  /payroll/preview:
+    post:
+      summary: Calculate a non-persisted payroll preview
+      responses: {'200': {description: Decimal-based preview}}
+  /payroll/runs:
+    post:
+      summary: Create or retrieve a payroll period run
+      responses: {'201': {description: Draft payroll period}}
+  /payroll/runs/{id}/execute:
+    post:
+      summary: Calculate and persist payslips; repeat execution returns stored results
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses:
+        '200': {description: Payslips or idempotent replay}
+        '502': {description: Run failed and transaction rolled back}
+  /payroll/payslips:
+    get:
+      summary: Read own payslips or payroll/admin payslips
+      responses:
+        '200': {description: Payslip summaries}
+        '403': {description: Salary access denied}
+  /payroll/export.csv:
+    get:
+      summary: Generate a mock local CSV export (never sends bank instructions)
+      parameters: [{name: period, in: query, required: true, schema: {type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$'}}]
+      responses: {'200': {description: CSV attachment}}
+  /performance/reviews:
+    get:
+      summary: Read own reviews or authorized review list
+      responses: {'200': {description: Performance reviews}}
+    post:
+      summary: Manager/HR saves a review for a permitted employee
+      responses: {'201': {description: Saved review}}
+  /documents:
+    get:
+      summary: Read authorized document metadata only
+      responses: {'200': {description: Metadata; file storage is a mock/pending adapter}}
+  /onboarding:
+    get:
+      summary: Read own or HR onboarding checklist
+      responses: {'200': {description: Checklist items}}
+  /onboarding/{id}:
+    patch:
+      summary: Mark an onboarding checklist item complete or blocked
+      parameters: [{name: id, in: path, required: true, schema: {type: string, format: uuid}}]
+      responses: {'200': {description: Updated checklist item}}
+  /integrations/mock/jobs:
+    get:
+      summary: List synthetic mock integration jobs
+      responses: {'200': {description: Mock jobs}}
+    post:
+      summary: Idempotently record mock email/calendar/storage event; sends nothing externally
+      responses: {'202': {description: Mock job accepted}}
+  /integrations/mock/webhook:
+    post:
+      summary: Verify HMAC-signed synthetic webhook payload
+      responses:
+        '202': {description: Signature accepted}
+        '401': {description: Signature rejected}
+  /analytics/workforce:
+    post:
+      servers: [{url: http://localhost:8002}]
+      summary: Workforce analytics is served by FastAPI at /v1/analytics/workforce
+      responses: {'200': {description: Headcount, hiring/attrition, attendance, and leave ratios}}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

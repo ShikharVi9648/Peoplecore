@@ -1,0 +1,9 @@
+{
+  "info": {"name":"PeopleCore API","schema":"https://schema.getpostman.com/json/collection/v2.1.0/collection.json","description":"Synthetic demo only. Payroll preview is not persisted and requires payroll service."},
+  "variable": [{"key":"baseUrl","value":"http://localhost:4001"}],
+  "item": [
+    {"name":"Health","request":{"method":"GET","url":"{{baseUrl}}/health"}},
+    {"name":"API version","request":{"method":"GET","url":"{{baseUrl}}/api/v1"}},
+    {"name":"Payroll preview","request":{"method":"POST","header":[{"key":"Content-Type","value":"application/json"}],"body":{"mode":"raw","raw":"{\n  \"employee_id\": \"PC-0001\",\n  \"period\": \"2026-12\",\n  \"base_pay\": 50000,\n  \"allowances\": {\"housing\": 5000},\n  \"deductions\": {\"tax\": 2500},\n  \"overtime_hours\": 2,\n  \"overtime_rate\": 500,\n  \"unpaid_leave_days\": 1,\n  \"working_days\": 22\n}"},"url":"{{baseUrl}}/api/v1/payroll/preview"}}
+  ]
+}

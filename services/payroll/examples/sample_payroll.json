@@ -1,0 +1,11 @@
+{
+  "employee_id": "PC-0001",
+  "period": "2026-12",
+  "base_pay": "50000.00",
+  "allowances": {"housing": "5000.00"},
+  "deductions": {"tax": "2500.00"},
+  "overtime_hours": "2",
+  "overtime_rate": "500",
+  "unpaid_leave_days": "1",
+  "working_days": "22"
+}

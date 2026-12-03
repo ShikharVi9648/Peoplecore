@@ -1,0 +1,3 @@
+# Replace @github-handle with an actual reviewer before enabling branch protection.
+/services/payroll/ @github-handle
+/evidence/sql/ @github-handle

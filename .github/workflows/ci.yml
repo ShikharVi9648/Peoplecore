@@ -1,0 +1,42 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  python-domain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: python -m unittest discover -s services/payroll/tests -p '*unittest.py'
+      - run: python -m unittest discover -s services/analytics -p '*unittest.py'
+      - run: pip install -r services/payroll/requirements.txt -r services/analytics/requirements.txt
+      - run: pytest -q services/payroll/tests services/analytics/tests_test.py
+  full-stack:
+    runs-on: ubuntu-latest
+    env:
+      POSTGRES_DB: peoplecore
+      POSTGRES_USER: peoplecore
+      POSTGRES_PASSWORD: ci-only-password
+      DATABASE_URL: postgresql://peoplecore:ci-only-password@db:5432/peoplecore
+      JWT_SECRET: ci-only-secret-change-before-use-1234567890
+      API_HOST_PORT: 4001
+      WEB_HOST_PORT: 3001
+      PAYROLL_HOST_PORT: 8001
+      ANALYTICS_HOST_PORT: 8002
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm test
+      - run: npm run build
+      - run: docker compose up --build -d
+      - run: npm run smoke
+      - if: always()
+        run: docker compose down -v
